@@ -26,6 +26,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -154,7 +155,11 @@ public class CliApp implements Runnable {
     }
 
     @Command(name = "ask", description = "Ask a question in plain English.")
-    void askCmd(@Parameters(paramLabel = "QUESTION") String question,
+    void askCmd(@Parameters(arity = "0..1", paramLabel = "QUESTION",
+                        description = "The question, or omit when --input is used") String question,
+                @Option(names = {"--input", "-i"}, paramLabel = "FILE",
+                        description = "Read the question from a UTF-8 file, or '-' for standard input")
+                Path input,
                 @Option(names = {"--continue", "-c"}, description = "Follow up on the previous question")
                 boolean followUp,
                 @Option(names = "--trace", description = "Show every model call and tool result") boolean trace,
@@ -162,13 +167,43 @@ public class CliApp implements Runnable {
                         description = "Save the chart as PNG in out/ (auto, bar, line, pie, scatter, table)")
                 String chart,
                 @Option(names = "--interactive", negatable = true, defaultValue = "true", fallbackValue = "true",
-                        description = "Ask me when the question is ambiguous (default: on)") boolean interactive) {
+                        description = "Ask me when the question is ambiguous (default: on; off for --input)")
+                boolean interactive) throws IOException {
+        String text = resolveQuestion(question, input, in);
         facade(trace);
         restore(followUp);
-        boolean canAsk = interactive && System.console() != null;
-        AgentAnswer answer = clarifyLoop(facade.ask(question, canAsk));
+        // File/stdin runs are for batch use (Stage 3); do not wait on a console.
+        boolean canAsk = interactive && input == null && System.console() != null;
+        AgentAnswer answer = clarifyLoop(facade.ask(text, canAsk));
         printAnswer(answer, chart);
         saveMemory();
+    }
+
+    /**
+     * Picks the question from the positional argument, {@code --input FILE}, or {@code --input -}.
+     * Package-visible for unit tests.
+     */
+    static String resolveQuestion(String question, Path input, BufferedReader stdin) throws IOException {
+        boolean hasQuestion = question != null && !question.isBlank();
+        boolean hasInput = input != null;
+        if (hasQuestion == hasInput) {
+            throw new IllegalArgumentException(
+                    "Pass either a QUESTION or --input FILE (use --input - to read standard input), not both.");
+        }
+        if (hasQuestion) {
+            return question.strip();
+        }
+        String text;
+        if (input.toString().equals("-")) {
+            text = stdin.lines().collect(Collectors.joining("\n"));
+        } else {
+            text = Files.readString(input, StandardCharsets.UTF_8);
+        }
+        text = text.strip();
+        if (text.isEmpty()) {
+            throw new IllegalArgumentException("The question from --input is empty.");
+        }
+        return text;
     }
 
     private AgentAnswer clarifyLoop(AgentAnswer answer) {

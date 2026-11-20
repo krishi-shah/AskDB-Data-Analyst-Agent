@@ -69,6 +69,20 @@ The examples below write `askdb`; on Windows that is `askdb.cmd` (or just `askdb
 
 `data/sample_store.db` is a synthetic store with `customers`, `products`, `orders`, and `order_items` covering 2024 and 2025. `data/csv/customers.csv` and `data/csv/orders.csv` contain the same data as CSV. All names and numbers were generated from a fixed seed by a script that is kept in the project history (commit `00c21a3`). No real people or companies are included.
 
+`data/task.txt` is a one-line sample question for file-based CLI runs (Stage 3 / batch use).
+
+## File or stdin input (CLI)
+
+The agent can take a task from a file or from standard input instead of a quoted argument. Import a dataset first, then:
+
+```
+java -jar target/askdb.jar import data/sample_store.db
+java -jar target/askdb.jar ask --input data/task.txt
+java -jar target/askdb.jar ask --input - < data/task.txt
+```
+
+Short form: `askdb ask -i data/task.txt`. When `--input` is used, clarification is non-interactive so a batch run does not wait for a console.
+
 ## Examples (CLI)
 
 ```
@@ -76,6 +90,7 @@ askdb import data/sample_store.db                 # F01, F02: load read-only and
 askdb schema orders                               # F02: show one table
 askdb describe orders.status "Order state: delivered, shipped or cancelled"   # F02: edit a description
 askdb ask "Which product category had the highest revenue in 2025?" --chart   # F03, F08, F09
+askdb ask -i data/task.txt                        # F03: same question from a file
 askdb ask "now show it for every category in 2024" --continue                 # F10: follow-up
 askdb ask "Who are our best customers?"           # F04: asks what "best" means
 askdb ask "Delete all cancelled orders"           # F05: refused, data is read-only

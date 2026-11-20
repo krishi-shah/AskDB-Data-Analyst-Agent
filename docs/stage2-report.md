@@ -63,6 +63,13 @@ Each feature below uses the mapping fields from the Stage 2 instructions. File p
 
 **Collaboration.** The user picks files. The controller passes the paths to the facade, which asks the factory for the right `DataSource`. For CSV, the adapter creates one table per file; a column becomes `INTEGER` or `REAL` only when every non-empty value parses as a number. The schema reader builds `SchemaInfo`. The facade then runs F02 and stores a new `Session` with an empty memory. Unsupported types, files over the size limit, files that are not SQLite, empty CSVs, and CSVs without a header all produce a clear error. **Type:** deterministic.
 
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F01 GUI — Dataset Import](screenshots/gui/f01.png)
+
+![F01 CLI — Dataset Import](screenshots/cli/f01.png)
+
 ## F02 — Schema Explorer
 
 | Mapping field | Entry |
@@ -76,12 +83,19 @@ Each feature below uses the mapping fields from the Stage 2 instructions. File p
 
 **Collaboration.** On import, cached descriptions are applied first. Only tables without a description are sent to the model, so a failed call is retried on the next import. The index builds one entry per table and per column. If no embedder works, the index switches to keyword search and the interface shows a warning. Editing a description (double-click in the Schema tab, or `askdb describe orders.status "..."`) saves it with an `edited` flag, so a later automatic description never overwrites it, and it re-embeds that entry. **Type:** hybrid.
 
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F02 GUI — Schema Explorer](screenshots/gui/f02.png)
+
+![F02 CLI — Schema Explorer](screenshots/cli/f02.png)
+
 ## F03 — Natural Language Question Answering
 
 | Mapping field | Entry |
 |---|---|
 | Stage 1 feature/reference | F03 (UC03, SD02) |
-| Status or change | Implemented |
+| Status or change | Implemented, with CLI `--input` / `-i` for a question file or stdin (Section 4, change 16) |
 | Implemented classes/files and responsibilities | `AskDBFacade.ask` starts the run. `AgentOrchestrator` (`agent/AgentOrchestrator.java`) runs the bounded loop: at most 8 steps and 3 repairs. `Planner` asks for a `QueryPlan`. `PromptBuilder` and `ResponseParser` build and parse every message. `ToolRegistry` (`agent/tools/ToolRegistry.java`) checks argument names and types, then runs one of the six tools in `agent/tools/`. `RunQueryTool` validates and executes SQL. `ModelRouter` (`llm/ModelRouter.java`) picks the provider. `AgentAnswer` carries the result to the interface. In the GUI, a `SwingWorker` runs the agent so the window stays responsive. |
 | Key methods | `ask()`, `run()`, `createPlan()`, `buildStepPrompt()`, `complete()`, `parseAction()`, `ToolRegistry.execute()`, `finalize()` |
 | Design patterns | Facade, Builder, State, Adapter, Observer |
@@ -92,6 +106,13 @@ Each feature below uses the mapping fields from the Stage 2 instructions. File p
 In the loop, the step prompt lists the tool specifications, the schema, the plan, and the last six observations. The model returns one action. The registry rejects unknown tools and bad arguments, and the rejection message becomes the next observation. A final answer is accepted only after a query has run. Repeating the previous tool call with the same arguments is not run again; the model is told "You already called … with these arguments" and asked to take a different step.
 
 `finalize()` builds the chart (F08) and the verified summary (F09), stores the turn in memory (F10), and returns the answer. The facade records the answer in history (F11). **Type:** AI.
+
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F03 GUI — Natural Language Question Answering](screenshots/gui/f03.png)
+
+![F03 CLI — Natural Language Question Answering](screenshots/cli/f03.png)
 
 ## F04 — Ambiguity Clarification
 
@@ -106,6 +127,13 @@ In the loop, the step prompt lists the tool specifications, the schema, the plan
 
 **Collaboration.** The paused state keeps the plan and the observations. `resume()` adds the chosen meaning (for example "Best by what? → highest total revenue") to the state, and every later step and repair prompt includes it. After two rounds, or in non-interactive mode, `ask_user` is removed from the tool list and the agent is told to pick the most common meaning. **Type:** AI.
 
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F04 GUI — Ambiguity Clarification](screenshots/gui/f04.png)
+
+![F04 CLI — Ambiguity Clarification](screenshots/cli/f04.png)
+
 ## F05 — Query Safety Guard
 
 | Mapping field | Entry |
@@ -118,6 +146,13 @@ In the loop, the step prompt lists the tool specifications, the schema, the plan
 | Video link/timestamp | See Section 7, F05 |
 
 **Collaboration.** `RunQueryTool` and `runManualSql` both call `validate()` first. A rejection names the rule and gives the reason. The agent sees it as an observation; the user sees it as a `REFUSED` answer, for example "Query blocked by read_only: Only SELECT queries are allowed; the data is read only." Even if a rule had a bug, the database connection itself rejects writes. **Type:** deterministic.
+
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F05 GUI — Query Safety Guard](screenshots/gui/f05.png)
+
+![F05 CLI — Query Safety Guard](screenshots/cli/f05.png)
 
 ## F06 — Self-Correcting Query Repair
 
@@ -132,6 +167,13 @@ In the loop, the step prompt lists the tool specifications, the schema, the plan
 
 **Collaboration.** A SQLite error, a guard rejection, or an unexpected empty result (once) starts a repair. If the model then concludes that there are no matching rows, the empty result is accepted and the answer is `NO_DATA` (Section 4, change 12). If the same failing SQL comes back after normalizing case, spacing, and the trailing semicolon, the run ends with `FAILED` and the last error. A scripted check repairs a query that groups by a column the table does not have. **Type:** hybrid.
 
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F06 GUI — Self-Correcting Query Repair](screenshots/gui/f06.png)
+
+![F06 CLI — Self-Correcting Query Repair](screenshots/cli/f06.png)
+
 ## F07 — SQL Review and Manual Editing
 
 | Mapping field | Entry |
@@ -144,6 +186,13 @@ In the loop, the step prompt lists the tool specifications, the schema, the plan
 | Video link/timestamp | See Section 7, F07 |
 
 **Collaboration.** Every agent answer puts its SQL in the editor. The analyst can change it and run it. No model is called, so the result appears in milliseconds and is returned as an `AgentAnswer`, which the GUI shows exactly like an agent answer. **Type:** deterministic.
+
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F07 GUI — SQL Review and Manual Editing](screenshots/gui/f07.png)
+
+![F07 CLI — SQL Review and Manual Editing](screenshots/cli/f07.png)
 
 ## F08 — Automatic Chart Generation
 
@@ -166,6 +215,13 @@ In the loop, the step prompt lists the tool specifications, the schema, the plan
 
 Choosing a type in the GUI list calls `buildChart`. If that type does not fit, the status bar says so and the fitting chart is shown. `askdb ask ... --chart` saves a PNG in `out/`; `--chart pie` (or another type) asks for one type. **Type:** hybrid (the hint comes from the model; the choice is deterministic).
 
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F08 GUI — Automatic Chart Generation](screenshots/gui/f08.png)
+
+![F08 CLI — Automatic Chart Generation](screenshots/cli/f08.png)
+
 ## F09 — Grounded Insight Summary
 
 | Mapping field | Entry |
@@ -178,6 +234,13 @@ Choosing a type in the GUI list calls `buildChart`. If that type does not fit, t
 | Video link/timestamp | See Section 7, F09 |
 
 **Collaboration.** If any number is unverified, `finalize()` regenerates the summary once with the list of bad numbers as feedback. Anything still unverified is shown as a yellow "Unverified: …" badge instead of the green "Numbers verified" badge. In a recorded Java run, "What is the total revenue by customer region?" gave the four correct region totals, but the summary claimed an overall total of **$959,316.14**. The four rows add up to **$859,336.00**. The verifier flagged the number, the regenerated summary repeated it, and the GUI showed "Unverified: $959,316.14". **Type:** hybrid.
+
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F09 GUI — Grounded Insight Summary](screenshots/gui/f09.png)
+
+![F09 CLI — Grounded Insight Summary](screenshots/cli/f09.png)
 
 ## F10 — Follow-Up Conversation Memory
 
@@ -192,6 +255,13 @@ Choosing a type in the GUI list calls `buildChart`. If that type does not fit, t
 
 **Collaboration.** In a recorded run on the CSV files, "How many orders were delivered?" returned 962, and the follow-up `askdb ask "And how many were cancelled?" --continue` produced the same query with `status = 'cancelled'` and returned 120. Importing a dataset starts with empty memory. **Type:** AI.
 
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F10 GUI — Follow-Up Conversation Memory](screenshots/gui/f10.png)
+
+![F10 CLI — Follow-Up Conversation Memory](screenshots/cli/f10.png)
+
 ## F11 — Query History and Saved Questions
 
 | Mapping field | Entry |
@@ -205,6 +275,13 @@ Choosing a type in the GUI list calls `buildChart`. If that type does not fit, t
 
 **Collaboration.** Every answer, including refused and failed ones, ends with the facade's `record()`, which adds a history entry. Rerunning takes the stored SQL through the F07 path (validate, run, chart, record) without any model call. **Ask Again** sends the original question through the agent instead. **Type:** deterministic.
 
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+![F11 GUI — Query History and Saved Questions](screenshots/gui/f11.png)
+
+![F11 CLI — Query History and Saved Questions](screenshots/cli/f11.png)
+
 ## F12 — Model Routing and Usage Monitor
 
 | Mapping field | Entry |
@@ -217,6 +294,15 @@ Choosing a type in the GUI list calls `buildChart`. If that type does not fit, t
 | Video link/timestamp | See Section 7, F12 |
 
 **Collaboration.** Choosing Cheap First without keys returns a warning per missing tier ("fast tier (gemini) unavailable: GEMINI_API_KEY is not set in .env. Using the local model."). Usage shows calls, failures, fallbacks, input and output tokens, average latency, and cost per model. Local calls cost \$0. The model APIs used have free tiers, so cost is also recorded as \$0. `askdb ask ... --trace` and the Usage and Trace tab show every model call with its token count and latency. **Type:** hybrid.
+
+
+**Screenshots.** Still frames from the November 4 demonstration videos (Section 7).
+
+The CLI demonstration for F12 is skdb config --policy cheap_first and skdb usage (Section 7). The CLI still below is the Usage and Trace view from the GUI video, which shows the same usage data the CLI prints.
+
+![F12 GUI — Model Routing and Usage Monitor](screenshots/gui/f12.png)
+
+![F12 CLI — Model Routing and Usage Monitor](screenshots/cli/f12.png)
 
 # 3. Implemented design patterns
 
@@ -322,6 +408,7 @@ No Stage 1 feature was removed or replaced, and no pattern was changed. Each row
 | 13 | The CLI was one process per command with no saved state. | The CLI saves the current dataset, memory, policy, and sample setting in `~/.askdb/state.json` (`SavedState`), which the GUI shares. Added `--continue` for follow-ups. | Each `askdb` command is a new process. | F01, F10, F12 in the CLI. One small helper class in `app`. |
 | 14 | Method signatures in the class views. | Added parameters: `createPlan(..., schema)`, `buildRepairPrompt(..., specs)`, `buildInsightPrompt(..., feedback)`, `generate(..., feedback)`, `importDataset(..., describe)`, `ask(..., interactive)`. Added facade helpers: `rerunSaved`, `getSavedQuestions`, `chartTypesFor`, `setShareSamples`, `subscribe`, `resetUsage`, and `close`. | These carry the feedback, the tool list, the schema text, and the non-interactive mode that the features need. Java has no default arguments, so callers pass them. | Signatures only. |
 | 15 | `HistoryRepository` and `SavedQuestionRepository`. | Named `HistoryStore` and `SavedQuestionStore`; `DescriptionStore` follows the same naming. | They are plain storage classes. "Repository" is not one of the patterns used in this course, and the name could be read as a pattern claim. | F11. View E renamed; responsibilities unchanged. |
+| 16 | CLI `ask` took the question only as a positional argument. | `ask` also accepts `--input` / `-i FILE`, or `--input -` for standard input (`CliApp.resolveQuestion`). File/stdin runs are non-interactive so a batch job does not wait on a console. Sample file: `data/task.txt`. | Song’s Stage 2 clarification asked for a CLI that can take a task from a file or stdin, and Stage 3 needs the same entry point. | F03 CLI only. No pattern change. README documents `java -jar target/askdb.jar ask --input data/task.txt`. |
 
 # 5. AI tools and collaboration log
 
@@ -353,7 +440,7 @@ The full log with dates is in `docs/ai-collaboration-log.md`.
 | 13 | Empty-result defect | `askdb ask "List the orders placed in 2019" --trace` ended `FAILED` after 8 steps | Found that the model's "there are none" answer was rejected because no query had returned rows; accepted the empty result as `NO_DATA`; added a JUnit check | Asked for 2019 orders again. It said no data instead of failed. | The same question returns `NO_DATA` after one repair |
 | 14 | Diagrams for Java | The stage2 UMLet views | Rewrote the members with Java names and types, corrected the abstract and interface stereotypes and arrows, renamed the storage classes | Opened the PNGs and checked a few class names against the Java files. | Five updated views (Section 3) |
 
-Period 3 (November 3 and 4) is rows 16-21 of the log. The video links are in Section 7.
+Period 3 (November 3 and 4) is rows 16-21 of the log. Row 22 is the November 20 follow-up for Song’s Stage 2 clarification (`--input` and report screenshots). The video links are in Section 7.
 
 # 6. Development and verification summary
 
@@ -398,7 +485,7 @@ Repository: <https://github.com/krishi-shah/AskDB-Data-Analyst-Agent>
 
 ## Checks performed
 
-- **JUnit 5 checks:** `mvnw.cmd test`, 50 test cases, all passing (November 5, 2026). Two SQL checks run once per statement, so `SqlValidatorTest` is 12 cases.
+- **JUnit 5 checks:** `mvnw.cmd test`, 55 test cases, all passing (November 20, 2026). Two SQL checks run once per statement, so `SqlValidatorTest` is 12 cases.
   - `SqlValidatorTest` (12): limits, CTEs, multiple statements, write statements including a write inside a CTE, forbidden objects, keywords inside literals, empty SQL.
   - `DataSourceFactoryTest` (6): source type by extension, CSV tables, unsupported type, size limit, read-only connection, fake SQLite file.
   - `ChartFactoryTest` (6): line, bar, pie hint, a hint that does not fit, scatter, table.
@@ -410,6 +497,7 @@ Repository: <https://github.com/krishi-shah/AskDB-Data-Analyst-Agent>
   - `ModelRouterTest` (3), with stub providers: Cheap First uses the strong tier from the second repair, Local Only never calls a cloud provider, and a 429 is retried.
   - `AskDBFacadeWarmupTest` (1): opening AskDB returns in under a second while the model warmup is still blocked.
   - `ChartSourceTest` (1): a chart type change uses the table on screen, including a table shown before the summary is finished.
+  - `AskInputTest` (5): `--input` file, `--input -` stdin, positional question, reject both/neither, reject empty file.
 - **Real-model runs** of the Java version with `qwen2.5-coder:7b` on October 28:
   - import of `data/sample_store.db` with model descriptions (four tables, about 1.5 minutes);
   - "Which product category had the highest revenue in 2025?": Electronics, \$217,285.45, verified;
@@ -446,7 +534,7 @@ See Section 1: speed on this laptop, semantic SQL mistakes that the verifier can
 
 # 7. Demonstration index
 
-Both videos are unlisted on YouTube: the window video is [EECS 3311 project video 1 (GUI)](https://youtu.be/hMOAN1x-iRY) (21:17) and the command-line video is [EECS 3311 project video 2 (CLI)](https://youtu.be/M46PbsiOOHM) (19:50). Each link opens at the start of that feature's segment. The command-line video shows the features in a different order from this table. F12 is only in the window video; the matching commands are `askdb config --policy cheap_first` and `askdb usage`. No `.env` file or key is shown in either video.
+Both videos are unlisted on YouTube: the window video is [EECS 3311 project video 1 (GUI)](https://youtu.be/hMOAN1x-iRY) (21:17) and the command-line video is [EECS 3311 project video 2 (CLI)](https://youtu.be/M46PbsiOOHM) (19:50). Each link opens at the start of that feature's segment. The command-line video shows the features in a different order from this table. F12 is only in the window video; the matching commands are `askdb config --policy cheap_first` and `askdb usage`. No `.env` file or key is shown in either video. The still frames under each feature in Section 2 were taken from these same recordings.
 
 | Feature | What the segment shows | GUI | CLI |
 |---|---|---|---|
