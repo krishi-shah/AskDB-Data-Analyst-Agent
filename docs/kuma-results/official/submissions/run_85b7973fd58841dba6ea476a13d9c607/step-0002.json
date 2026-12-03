@@ -1,0 +1,110 @@
+{
+  "input_id": "step-3",
+  "status": "completed",
+  "output": "Status: FAILED\nAnswer: AskDB could not finish this question within 105 seconds, so no answer is given.",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "failed",
+      "reasons": [
+        "trace_topology_partial"
+      ]
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [
+    "trace_evidence:trace_topology_partial"
+  ],
+  "dropped_count": 4,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_85b7973fd58841dba6ea476a13d9c607",
+      "case_id": "case_9d477c547ca640eaafdbf8d9dc139b53",
+      "input_id": "step-3",
+      "spans": [],
+      "dropped_count": 4,
+      "truncated": true,
+      "reasons": [
+        "trace_topology_partial"
+      ]
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 4,
+      "retained_spans": 0,
+      "dropped_spans": 4,
+      "dropped_attributes_events": 0,
+      "topology_complete": false,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_85b7973fd58841dba6ea476a13d9c607",
+      "input_id": "step-3",
+      "step_id": "step-3",
+      "submission_id": "submission-b519da7cfcb3f7f46c4574f12b3dfe80",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "42c6a0d401a0bb57d4bd4c3298c530bcaa83a8b30a61a9df29c5fa3861e0337d",
+          "size_bytes": 247,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "6495d4269fb45632eca793ad38d164e44ebd8a78bb1c4794afa68c8135f1cf96"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

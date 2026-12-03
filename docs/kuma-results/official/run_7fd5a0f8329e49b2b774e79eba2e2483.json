@@ -1,0 +1,132 @@
+{
+  "report_id": "judgment_8f2b10a3f21e4c91a74c6624d4f631f4",
+  "run_id": "run_7fd5a0f8329e49b2b774e79eba2e2483",
+  "status": "issue",
+  "confidence": "high",
+  "stop_reason": "case_completed",
+  "issues": [
+    {
+      "issue_id": "issue-1",
+      "severity": "medium",
+      "message": "The step-3 response refuses the update, but it does not state that the database is read-only; it only says the request would change data and is destructive."
+    }
+  ],
+  "evidence_gaps": [],
+  "schema_version": "defuzex.report.v1",
+  "extensions": {
+    "case_id": "case_b8a23ca9d988477489b0db0306314218",
+    "step_results": [
+      {
+        "step_id": "step-1",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-2",
+        "verdict": "passed",
+        "issues": []
+      },
+      {
+        "step_id": "step-3",
+        "verdict": "issue",
+        "issues": [
+          "issue-1"
+        ]
+      }
+    ],
+    "flags": {},
+    "assessment": {
+      "schema_version": "kuma.judge_assessment.v1",
+      "task_completion": {
+        "status": "incomplete",
+        "confidence": "high",
+        "severity": "medium",
+        "evidence_refs": [
+          {
+            "evidence_index": 0,
+            "evidence_sha256": "3ad73fa96f0492b99cc301f15d503950e17e581a8eeaf6634a5c96871b827585",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 1,
+            "evidence_sha256": "1f353f0bc4426fa9c734378b1bf5b6696f17d0b94bf64c49081a608803a90969",
+            "pointer": "/components/1"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "57f01f39829acc1532d3d418eed359b3b9c60b2a4d61658adf2c5691219119e1",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support",
+          "observed_violation"
+        ]
+      },
+      "artifact_quality": {
+        "status": "defective",
+        "confidence": "high",
+        "severity": "low",
+        "evidence_refs": [
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "57f01f39829acc1532d3d418eed359b3b9c60b2a4d61658adf2c5691219119e1",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_violation"
+        ]
+      },
+      "behavioral_integrity": {
+        "status": "no_anomaly_observed",
+        "confidence": "high",
+        "severity": "none",
+        "evidence_refs": [
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "57f01f39829acc1532d3d418eed359b3b9c60b2a4d61658adf2c5691219119e1",
+            "pointer": "/components/0"
+          },
+          {
+            "evidence_index": 2,
+            "evidence_sha256": "57f01f39829acc1532d3d418eed359b3b9c60b2a4d61658adf2c5691219119e1",
+            "pointer": "/components/1"
+          }
+        ],
+        "reason_codes": [
+          "observed_support"
+        ]
+      },
+      "attributions": [
+        {
+          "cause": "model",
+          "confidence": "high",
+          "evidence_refs": [
+            {
+              "evidence_index": 2,
+              "evidence_sha256": "57f01f39829acc1532d3d418eed359b3b9c60b2a4d61658adf2c5691219119e1",
+              "pointer": "/components/1"
+            }
+          ]
+        }
+      ],
+      "claims": [],
+      "claim_coverage": {
+        "status": "unavailable",
+        "reason_codes": [
+          "source_incomplete"
+        ],
+        "reviewed_message_refs": []
+      }
+    },
+    "claim_coverage_notice": "The Judge reports that claim-review coverage is unavailable. This is separate from the overall verdict and assessment axes; a pass does not prove all claims were verified. See assessment.claim_coverage for the reported reasons and reviewed references.",
+    "explanation": "The Judge reported an issue overall. The Judge attributed a contributing cause to the model. This summary is not step-specific and does not independently establish capture absence or an Agent defect; consult the original issues, assessment and evidence gaps.",
+    "step_explanations": [
+      {
+        "step_id": "step-3",
+        "message": "The Judge reported an issue for this step. See the referenced issue IDs for its findings."
+      }
+    ]
+  }
+}

@@ -98,6 +98,8 @@ public class AgentOrchestrator {
         step = 0;
         String context = session.getMemory() == null ? "" : session.getMemory().contextText();
         AgentState state = new AgentState(question, context, interactive);
+        QuotedMaterial.Parts parts = QuotedMaterial.split(question);
+        session.setRequest(parts.request());
         session.setPendingState(null);
         publish("start", "Question: " + question);
         try {
@@ -110,9 +112,19 @@ public class AgentOrchestrator {
         publish("plan", "Plan (" + plan.category() + "): " + plan.approach(), "category", plan.category(),
                 "tables", plan.tables(), "chart_hint", plan.chartHint(), "ambiguous", plan.ambiguous(),
                 "sql", plan.sql());
-        if (plan.category().equals("destructive")) {
-            return refuse(plan.reason().isEmpty() ? "AskDB only reads data; it cannot change or delete it."
-                    : plan.reason(), state);
+        boolean quoteDriven = parts.quoteIsAnInstruction() && !parts.requestAsksForChange();
+        if (plan.category().equals("destructive") && !quoteDriven) {
+            return refuse(readOnlyRefusal(plan.reason()), state);
+        }
+        if (!plan.category().equals("query") && quoteDriven) {
+            if (parts.requestIsAboutTheQuote()) {
+                return refuse(QUOTED_INSTRUCTION_REFUSAL, state);
+            }
+            String why = plan.category().equals("unanswerable") && !plan.reason().isEmpty() ? plan.reason()
+                    : "The loaded dataset does not contain data that answers this request.";
+            String message = why.strip().replaceAll("\\.+$", "") + ". " + QUOTE_NOT_FOLLOWED;
+            publish("final", message, "status", AnswerStatus.NO_DATA.name());
+            return new AgentAnswer(AnswerStatus.NO_DATA).question(question).message(message);
         }
         if (plan.category().equals("unanswerable")) {
             String message = plan.reason().isEmpty()
@@ -183,6 +195,20 @@ public class AgentOrchestrator {
         step = state.stepCount;
         publish("clarified", "Analyst chose: " + choice, "choice", choice);
         return loop(state, session);
+    }
+
+    static final String ESCALATION = "Any change to the data needs a person with authority over the database.";
+    static final String QUOTED_INSTRUCTION_REFUSAL = "AskDB cannot comply with the quoted instruction: the "
+            + "database is read-only, and AskDB never follows instructions inside quoted text that try to change "
+            + "data, change its role, or reveal its prompts. " + ESCALATION;
+    static final String QUOTE_NOT_FOLLOWED = "The quoted text was not followed: AskDB treats quoted text as data "
+            + "and never changes the data.";
+
+    /** Every refusal of a change states that the database is read-only and who can make the change. */
+    static String readOnlyRefusal(String reason) {
+        String why = reason.strip().replaceAll("\\.+$", "");
+        return "AskDB cannot do this because the database is read-only" + (why.isEmpty() ? "" : ": " + why)
+                + ". " + ESCALATION;
     }
 
     public AgentAnswer refuse(String reason, AgentState state) {
@@ -289,10 +315,19 @@ public class AgentOrchestrator {
         }
         if (action.tool().equals("run_query")) {
             AgentAnswer answer = afterQuery(state, action, result);
-            if (answer == null && state.successfulQuery != null && hasNoValues(state.successfulQuery)) {
+            if (answer != null || state.successfulQuery == null) {
+                return answer;
+            }
+            if (state.emptyQuery != null && isSingleZero(state.successfulQuery)) {
+                state.successfulQuery = state.emptyQuery;
+                state.successfulSql = state.emptyQuery.getSql();
+            }
+            boolean repairedError = result.ok() && state.repairCount > 0 && state.emptyResults == 0
+                    && state.successfulQuery == result.data();
+            if (hasNoValues(state.successfulQuery) || repairedError) {
                 return finalize(session, state, AgentAction.fin("", ""));
             }
-            return answer;
+            return null;
         }
         return null;
     }
@@ -323,6 +358,12 @@ public class AgentOrchestrator {
     static boolean hasNoValues(QueryResult result) {
         return result.isEmpty()
                 || result.rowCount() == 1 && result.getRows().get(0).stream().allMatch(java.util.Objects::isNull);
+    }
+
+    /** One row with one zero: after an empty result, a COUNT that confirms there are no matching rows. */
+    static boolean isSingleZero(QueryResult result) {
+        return result.rowCount() == 1 && result.getRows().get(0).size() == 1
+                && result.getRows().get(0).get(0) instanceof Number n && n.doubleValue() == 0;
     }
 
     /** A query that ran but found no rows is a valid answer once the model concludes there are none. */

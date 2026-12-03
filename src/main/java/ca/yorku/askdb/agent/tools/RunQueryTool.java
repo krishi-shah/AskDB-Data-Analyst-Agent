@@ -62,6 +62,11 @@ public class RunQueryTool implements Tool {
                 check = validator.validate(sql);
                 notes = String.join(" ", fix.notes()) + "\n";
             }
+            String unused = QueryChecks.unusedMention(session.getRequest(), sql, session.getSchema(),
+                    session.getDataSource(), executor);
+            if (!unused.isEmpty()) {
+                return ToolResult.failure("Query not run: " + unused);
+            }
         }
         QueryResult raw;
         try {

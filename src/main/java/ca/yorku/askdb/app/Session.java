@@ -17,6 +17,7 @@ public class Session {
     private final ConversationMemory memory;
     private AgentState pendingState;
     private QueryResult lastResult;
+    private String request = "";
 
     public Session(DataSource dataSource, SchemaInfo schema, List<String> paths, SchemaIndex index,
                    ConversationMemory memory) {
@@ -61,6 +62,15 @@ public class Session {
 
     public void setLastResult(QueryResult lastResult) {
         this.lastResult = lastResult;
+    }
+
+    /** The analyst's current request, without quoted material; the query checks compare SQL against it. */
+    public String getRequest() {
+        return request;
+    }
+
+    public void setRequest(String request) {
+        this.request = request == null ? "" : request;
     }
 
     public boolean hasPendingClarification() {

@@ -134,6 +134,10 @@ public final class EvalSessionMain {
         try (AskDBFacade facade = new AskDBFacade(Settings.load())) {
             facade.importDataset(List.of(Path.of(dataset)), false);
             facade.warmup();
+            if (!env("ASKDB_EVAL_LOG", "").isEmpty()) {
+                facade.subscribe(e -> System.err.printf("[%tT] %s: %s%n", e.timestampMs(), e.kind(),
+                        e.message().length() > 300 ? e.message().substring(0, 300) : e.message()));
+            }
             BufferedReader in = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
             code = new EvalSessionMain(facade, EvalSessionMain::traceFor, Duration.ofSeconds(deadlineS))
                     .serve(in, json);

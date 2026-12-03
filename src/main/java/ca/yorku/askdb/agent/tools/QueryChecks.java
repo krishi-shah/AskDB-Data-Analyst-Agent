@@ -218,6 +218,44 @@ final class QueryChecks {
     }
 
     /**
+     * A request that names a stored category value ("delivered orders", "the North region") but SQL that never
+     * touches that column answers a broader question than was asked. Mentioning the column anywhere, as a
+     * filter, a GROUP BY or a CASE, counts as using it.
+     */
+    static String unusedMention(String request, String sql, SchemaInfo schema, DataSource source,
+                                QueryExecutor executor) {
+        String lowerSql = sql.toLowerCase(Locale.ROOT);
+        for (TableInfo table : schema.getTables()) {
+            for (ColumnInfo column : table.getColumns()) {
+                if (column.isPrimaryKey() || !column.getType().toUpperCase(Locale.ROOT).contains("TEXT")
+                        || Pattern.compile("\\b" + Pattern.quote(column.getName().toLowerCase(Locale.ROOT)) + "\\b")
+                                .matcher(lowerSql).find()) {
+                    continue;
+                }
+                String col = Tool.quoteIdent(column.getName());
+                List<Object> stored = values(executor, source, "SELECT DISTINCT " + col + " FROM "
+                        + Tool.quoteIdent(table.getName()) + " WHERE " + col + " IS NOT NULL LIMIT "
+                        + (MAX_CATEGORIES + 1));
+                if (stored.size() > MAX_CATEGORIES) {
+                    continue;
+                }
+                for (Object v : stored) {
+                    if (v instanceof String value && value.length() >= 3 && value.matches(".*[A-Za-z].*")
+                            && Pattern.compile("\\b" + Pattern.quote(value) + "\\b", Pattern.CASE_INSENSITIVE)
+                                    .matcher(request).find()) {
+                        String name = table.getName() + "." + column.getName();
+                        return "the question asks about '" + value + "' (a value of " + name + "), but the SQL never "
+                                + "uses " + name + ". Add the filter " + name + " = '" + value.replace("'", "''")
+                                + "' (joining " + table.getName() + " if needed), or group by it if the question "
+                                + "compares its values.";
+                    }
+                }
+            }
+        }
+        return "";
+    }
+
+    /**
      * Names the contact-data column if a result shows it for more than one person: by column name, or by
      * values that look like email addresses (which also catches aliases and SELECT *).
      */

@@ -24,6 +24,7 @@ Stage1_Design_Report (1).md
 commit-plan.ps1
 *.pdf
 !stage2-report.pdf
+!stage3-report.pdf
 
 # KUMA evaluation: staged build inputs, local runner venv, raw run artifacts
 kuma/my-agent.jar
@@ -35,3 +36,4 @@ kuma/catalog.json
 # Output written while running the app
 out/
 *.log
+!docs/kuma-results/official/*.log

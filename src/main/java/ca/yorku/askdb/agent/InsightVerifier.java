@@ -9,7 +9,10 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** Matches every number in the summary to the result within a rounding tolerance. */
+/**
+ * Matches every number in the summary to the result. A number written with two or more decimals must equal a
+ * candidate after rounding; rounder numbers ("about 11.5%", "$674,626") may be off by 0.5%.
+ */
 public class InsightVerifier {
     private static final Pattern NUMBER = Pattern.compile("(?<![\\w.])[-+]?\\$?\\d[\\d,]*(?:\\.\\d+)?%?");
 
@@ -49,7 +52,8 @@ public class InsightVerifier {
                 checked.add(n.raw());
                 continue;
             }
-            double tol = Math.max(Math.abs(value) * 0.005, 0.5 * Math.pow(10, -n.decimals()));
+            double rounding = 0.5 * Math.pow(10, -n.decimals()) + 1e-9;
+            double tol = n.decimals() >= 2 ? rounding : Math.max(Math.abs(value) * 0.005, rounding);
             List<Double> pool = new ArrayList<>(plain);
             if (n.percent()) {
                 pool.addAll(0, percent);

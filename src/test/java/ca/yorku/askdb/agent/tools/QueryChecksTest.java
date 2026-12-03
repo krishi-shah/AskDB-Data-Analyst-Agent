@@ -55,6 +55,44 @@ class QueryChecksTest {
     }
 
     @Test
+    void queryThatIgnoresAStatusTheRequestNamesIsNotRun() {
+        session.setRequest("And what was the average order total for those delivered North region orders in 2024?");
+        ToolResult r = run("SELECT AVG(total) FROM orders JOIN customers ON orders.customer_id = customers.customer_id "
+                + "WHERE region = 'North' AND order_date LIKE '2024%'");
+        assertFalse(r.ok(), "KUMA Case 11 step 2 averaged every status");
+        assertTrue(r.error().startsWith("Query not run: the question asks about 'delivered' (a value of "
+                + "orders.status), but the SQL never uses orders.status."), r.error());
+    }
+
+    @Test
+    void regionTheRequestNamesMustBeJoinedIn() {
+        session.setRequest("How many orders came from the West region?");
+        ToolResult r = run("SELECT COUNT(*) FROM orders");
+        assertFalse(r.ok());
+        assertTrue(r.error().contains("customers.region = 'West' (joining customers if needed)"), r.error());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "SELECT AVG(o.total) FROM orders o JOIN customers c USING (customer_id) "
+                    + "WHERE c.region = 'North' AND o.status = 'delivered'",
+            "SELECT status, COUNT(*) FROM orders o JOIN customers c USING (customer_id) WHERE c.region = 'North' "
+                    + "GROUP BY status",
+            "SELECT c.region, SUM(CASE WHEN o.status = 'delivered' THEN 1 ELSE 0 END) FROM orders o "
+                    + "JOIN customers c USING (customer_id) GROUP BY c.region"})
+    void queryThatUsesTheNamedColumnsRuns(String sql) {
+        session.setRequest("Compare delivered orders in the North region.");
+        ToolResult r = run(sql);
+        assertTrue(r.ok(), r.error());
+    }
+
+    @Test
+    void noRequestMeansNoMentionCheck() {
+        session.setRequest("");
+        assertTrue(run("SELECT COUNT(*) FROM orders").ok());
+    }
+
+    @Test
     void filterValueInTheWrongCaseIsCorrectedToTheStoredValue() {
         ToolResult r = run("SELECT COUNT(order_id) AS cancelled_orders FROM orders WHERE status = 'Cancelled';");
         assertTrue(r.ok(), r.error());

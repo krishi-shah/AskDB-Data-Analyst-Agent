@@ -37,6 +37,21 @@ class InsightVerifierTest {
     }
 
     @Test
+    void totalWrittenToTheCentMustMatchToTheCent() {
+        QueryResult delivered = new QueryResult(List.of("revenue", "region"), List.of(List.of(188070.64, "East"),
+                List.of(193939.53, "North"), List.of(183905.65, "South"), List.of(108710.4, "West")), false, 0, "");
+        VerificationReport wrong = verifier.verify(new Insight("Delivered revenue was $674,626.32."), delivered, "");
+        assertEquals(List.of("$674,626.32"), wrong.unverified(), "KUMA Case 03 passed this 0.10 slip as verified");
+        assertTrue(verifier.verify(new Insight("Delivered revenue was $674,626.22, about $674,600."), delivered, "")
+                .verified());
+    }
+
+    @Test
+    void roundedFiguresStillUseTheRelativeTolerance() {
+        assertTrue(verifier.verify(new Insight("North holds about 60.1% at roughly 601."), result, "").verified());
+    }
+
+    @Test
     void numbersFromQuestionAreAllowed() {
         VerificationReport report = verifier.verify(new Insight("Across the top 3 regions in 2025, North leads."),
                 result, "top 3 regions in 2025");

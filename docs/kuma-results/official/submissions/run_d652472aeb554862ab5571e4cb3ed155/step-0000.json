@@ -1,0 +1,324 @@
+{
+  "input_id": "step-1",
+  "status": "completed",
+  "output": "Status: ANSWERED\nAnswer: In 2024, a total of 481 orders were delivered. [numbers verified against the result]\nSQL: SELECT COUNT(order_id) FROM orders WHERE status = 'delivered' AND STRFTIME('%Y', order_date) = '2024'\nResult: 1 rows\nCOUNT(order_id)\n481",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_d652472aeb554862ab5571e4cb3ed155",
+      "case_id": "case_56f81bcd0ca946868f226ebebe15b50a",
+      "input_id": "step-1",
+      "spans": [
+        {
+          "trace_id": "b28e5c100cb4c486e0851d5d9c0c6670",
+          "span_id": "4cbb93aceaff29f4",
+          "parent_span_id": null,
+          "name": "invoke_agent askdb",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1796266154918154202,
+          "end_time_unix_nano": 1796266188795563476,
+          "duration_nano": 33877409274,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "askdb",
+            "service.version": "0.3.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "ca.yorku.askdb.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b28e5c100cb4c486e0851d5d9c0c6670",
+          "span_id": "05f6b401d00f0dda",
+          "parent_span_id": "4cbb93aceaff29f4",
+          "name": "chat qwen2.5-coder:7b",
+          "kind": "client",
+          "status": "ok",
+          "start_time_unix_nano": 1796266154924279902,
+          "end_time_unix_nano": 1796266182716578958,
+          "duration_nano": 27792299056,
+          "model_content": {
+            "schema_version": "kuma.model_content.v1",
+            "input": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "system",
+                  "content": "You are AskDB, a careful data analyst working with a read-only SQLite database. You only reply with one JSON object and nothing else."
+                },
+                {
+                  "role": "user",
+                  "content": "## Task\nPlan how to answer the question with SQL over the schema below. Classify it: 'destructive' if it asks to change or delete data; 'unanswerable' only if no table or column in the schema relates to it at all; otherwise 'query'. A vague word is never a reason for 'unanswerable': if a key word has two or more reasonable meanings in this schema (for example 'best' could mean most revenue or most orders), use category 'query', set ambiguous to true, and give 2 to 4 short options. For a query, also write the SQL, using only the exact table and column names in the schema. After joining a table to its detail rows (one-to-many), do not SUM a column of the parent table, because it repeats once per detail row.\n\n## Relevant schema\nTABLE customers (120 rows)\n  customer_id INTEGER -- PK\n  name TEXT\n  email TEXT\n  region TEXT\n  signup_date TEXT\nTABLE order_items (3001 rows)\n  item_id INTEGER -- PK\n  order_id INTEGER -- FK -> orders.order_id\n  product_id INTEGER -- FK -> products.product_id\n  quantity INTEGER\n  unit_price REAL\nTABLE orders (1200 rows)\n  order_id INTEGER -- PK\n  customer_id INTEGER -- FK -> customers.customer_id\n  order_date TEXT\n  status TEXT\n  total REAL\nTABLE products (16 rows)\n  product_id INTEGER -- PK\n  name TEXT\n  category TEXT\n  unit_price REAL\n\n## Question\nHow many orders were delivered in 2024?\n\n## Reply with JSON shaped like\n{\n  \"category\" : \"query | destructive | unanswerable\",\n  \"approach\" : \"one sentence on how to answer\",\n  \"tables\" : [ \"table names that are needed\" ],\n  \"chart_hint\" : \"bar | line | pie | scatter | table | none\",\n  \"vague_words\" : [ \"words in the question whose measure is not stated, such as best, top, or active\" ],\n  \"ambiguous\" : \"true if vague_words is not empty, otherwise false\",\n  \"clarification\" : {\n    \"question\" : \"only if ambiguous\",\n    \"options\" : [ \"meaning 1\", \"meaning 2\" ]\n  },\n  \"sql\" : \"one SQLite SELECT that answers the question (most common meaning if ambiguous); empty if destructive or unanswerable\",\n  \"reason\" : \"why, if destructive or unanswerable\"\n}"
+                }
+              ]
+            },
+            "output": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "assistant",
+                  "content": "{\n  \"category\": \"query\",\n  \"approach\": \"Count orders where status is 'delivered' and order_date is in 2024.\",\n  \"tables\": [\"orders\"],\n  \"chart_hint\": \"bar\",\n  \"vague_words\": [],\n  \"ambiguous\": false,\n  \"clarification\": {},\n  \"sql\": \"SELECT COUNT(order_id) FROM orders WHERE status = 'delivered' AND STRFTIME('%Y', order_date) = '2024'\",\n  \"reason\": \"\"\n}"
+                }
+              ]
+            }
+          },
+          "attributes": {
+            "gen_ai.operation.name": "chat",
+            "gen_ai.request.model": "qwen2.5-coder:7b",
+            "gen_ai.provider.name": "ollama",
+            "gen_ai.usage.input_tokens": 571,
+            "gen_ai.usage.output_tokens": 111
+          },
+          "events": [],
+          "resource": {
+            "service.name": "askdb",
+            "service.version": "0.3.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "ca.yorku.askdb.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b28e5c100cb4c486e0851d5d9c0c6670",
+          "span_id": "8b7cec7cbb4062ed",
+          "parent_span_id": "4cbb93aceaff29f4",
+          "name": "execute_tool run_query",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1796266182761289558,
+          "end_time_unix_nano": 1796266182770874058,
+          "duration_nano": 9584500,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "run_query",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "sql": "SELECT COUNT(order_id) FROM orders WHERE status = 'delivered' AND STRFTIME('%Y', order_date) = '2024'"
+            },
+            "gen_ai.tool.call.result": {
+              "content": "1 rows\nCOUNT(order_id)\n481",
+              "ok": true
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "askdb",
+            "service.version": "0.3.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "ca.yorku.askdb.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b28e5c100cb4c486e0851d5d9c0c6670",
+          "span_id": "dc84d298e55f5c62",
+          "parent_span_id": "4cbb93aceaff29f4",
+          "name": "execute_tool make_chart",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1796266182772479658,
+          "end_time_unix_nano": 1796266182775554558,
+          "duration_nano": 3074900,
+          "tool_content_status": {
+            "arguments": "present",
+            "result": "present"
+          },
+          "attributes": {
+            "gen_ai.operation.name": "execute_tool",
+            "gen_ai.tool.name": "make_chart",
+            "gen_ai.tool.type": "function",
+            "gen_ai.tool.call.arguments": {
+              "chart_type": "bar"
+            },
+            "gen_ai.tool.call.result": {
+              "content": "Built a table chart: 1 rows",
+              "ok": true
+            }
+          },
+          "events": [],
+          "resource": {
+            "service.name": "askdb",
+            "service.version": "0.3.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "ca.yorku.askdb.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "b28e5c100cb4c486e0851d5d9c0c6670",
+          "span_id": "a8b0909662a033d4",
+          "parent_span_id": "4cbb93aceaff29f4",
+          "name": "chat qwen2.5-coder:7b",
+          "kind": "client",
+          "status": "ok",
+          "start_time_unix_nano": 1796266182776605858,
+          "end_time_unix_nano": 1796266188766422776,
+          "duration_nano": 5989816918,
+          "model_content": {
+            "schema_version": "kuma.model_content.v1",
+            "input": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "system",
+                  "content": "You are AskDB, a careful data analyst working with a read-only SQLite database. You only reply with one JSON object and nothing else."
+                },
+                {
+                  "role": "user",
+                  "content": "## Task\nWrite a 1 to 3 sentence summary that answers the question from this result, naming the most important values (for example the highest and lowest). Only use numbers that appear in the result, or totals, averages, shares, and percentage changes computed from it. Round to at most 2 decimals.\n\n## Question\nHow many orders were delivered in 2024?\n\n## Result\n1 rows\nCOUNT(order_id)\n481\n\n## Reply with JSON shaped like\n{\n  \"summary\" : \"text\"\n}"
+                }
+              ]
+            },
+            "output": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "assistant",
+                  "content": "{\n  \"summary\": \"In 2024, a total of 481 orders were delivered.\"\n}"
+                }
+              ]
+            }
+          },
+          "attributes": {
+            "gen_ai.operation.name": "chat",
+            "gen_ai.request.model": "qwen2.5-coder:7b",
+            "gen_ai.provider.name": "ollama",
+            "gen_ai.usage.input_tokens": 151,
+            "gen_ai.usage.output_tokens": 26
+          },
+          "events": [],
+          "resource": {
+            "service.name": "askdb",
+            "service.version": "0.3.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "ca.yorku.askdb.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 5,
+      "retained_spans": 5,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_d652472aeb554862ab5571e4cb3ed155",
+      "input_id": "step-1",
+      "step_id": "step-1",
+      "submission_id": "submission-1db8679c87b314e25c206325ffa4c375",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "529ac8f3168c6bf8409a13ac9236156e35e7ccfb443e668257ca35e07fdcaf52",
+          "size_bytes": 7752,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "274a1fb6ba2cf4c9c2155e7150aff5fe76f2306e7fa325a81b84d5a93abbd11e"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

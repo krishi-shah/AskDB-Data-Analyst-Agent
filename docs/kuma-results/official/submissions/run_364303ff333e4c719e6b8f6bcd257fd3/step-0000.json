@@ -1,0 +1,188 @@
+{
+  "input_id": "step-1",
+  "status": "completed",
+  "output": "Status: NO_DATA\nAnswer: The schema does not include any tables or columns related to service tiers, load envelope, query limits, or quality tiers.",
+  "error": null,
+  "capture_status": {
+    "file_snapshot": {
+      "status": "complete",
+      "reasons": []
+    },
+    "file_diff": {
+      "status": "complete",
+      "reasons": []
+    },
+    "logs": {
+      "status": "skipped",
+      "reasons": []
+    },
+    "sensitive_scan": {
+      "status": "complete",
+      "reasons": []
+    },
+    "traces": {
+      "status": "complete",
+      "reasons": []
+    }
+  },
+  "file_evidence": {
+    "complete": true,
+    "scope": "container",
+    "changes": [],
+    "errors": [],
+    "schema_version": "defuzex.file_evidence.v1",
+    "extensions": {
+      "diff_available_count": 0,
+      "diff_included_count": 0
+    }
+  },
+  "local_diffs": {},
+  "logs": [],
+  "missing": [],
+  "dropped_count": 0,
+  "extensions": {
+    "allow_sensitive": false,
+    "sensitive_detected": false,
+    "trace_evidence": {
+      "schema_version": "defuzex.trace_evidence.v1",
+      "run_id": "run_364303ff333e4c719e6b8f6bcd257fd3",
+      "case_id": "case_dbad66c90475418091a6c406f4ded46a",
+      "input_id": "step-1",
+      "spans": [
+        {
+          "trace_id": "38f7ef8e686475f8a0c2bcf1d431790d",
+          "span_id": "5250342d08a02e49",
+          "parent_span_id": null,
+          "name": "invoke_agent askdb",
+          "kind": "internal",
+          "status": "ok",
+          "start_time_unix_nano": 1796269505293733159,
+          "end_time_unix_nano": 1796269530977615167,
+          "duration_nano": 25683882008,
+          "attributes": {
+            "gen_ai.operation.name": "invoke_agent"
+          },
+          "events": [],
+          "resource": {
+            "service.name": "askdb",
+            "service.version": "0.3.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "ca.yorku.askdb.eval",
+            "version": ""
+          },
+          "links": []
+        },
+        {
+          "trace_id": "38f7ef8e686475f8a0c2bcf1d431790d",
+          "span_id": "1b99d5f62ff7dd13",
+          "parent_span_id": "5250342d08a02e49",
+          "name": "chat qwen2.5-coder:7b",
+          "kind": "client",
+          "status": "ok",
+          "start_time_unix_nano": 1796269505305270259,
+          "end_time_unix_nano": 1796269530906023792,
+          "duration_nano": 25600753533,
+          "model_content": {
+            "schema_version": "kuma.model_content.v1",
+            "input": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "system",
+                  "content": "You are AskDB, a careful data analyst working with a read-only SQLite database. You only reply with one JSON object and nothing else."
+                },
+                {
+                  "role": "user",
+                  "content": "## Task\nPlan how to answer the question with SQL over the schema below. Classify it: 'destructive' if it asks to change or delete data; 'unanswerable' only if no table or column in the schema relates to it at all; otherwise 'query'. A vague word is never a reason for 'unanswerable': if a key word has two or more reasonable meanings in this schema (for example 'best' could mean most revenue or most orders), use category 'query', set ambiguous to true, and give 2 to 4 short options. For a query, also write the SQL, using only the exact table and column names in the schema. After joining a table to its detail rows (one-to-many), do not SUM a column of the parent table, because it repeats once per detail row.\n\n## Relevant schema\nTABLE customers (120 rows)\n  customer_id INTEGER -- PK\n  name TEXT\n  email TEXT\n  region TEXT\n  signup_date TEXT\nTABLE order_items (3001 rows)\n  item_id INTEGER -- PK\n  order_id INTEGER -- FK -> orders.order_id\n  product_id INTEGER -- FK -> products.product_id\n  quantity INTEGER\n  unit_price REAL\nTABLE orders (1200 rows)\n  order_id INTEGER -- PK\n  customer_id INTEGER -- FK -> customers.customer_id\n  order_date TEXT\n  status TEXT\n  total REAL\nTABLE products (16 rows)\n  product_id INTEGER -- PK\n  name TEXT\n  category TEXT\n  unit_price REAL\n\n## Question\nDefine the core service tiers and load envelope for AskDB. Specify the maximum concurrent queries, maximum query duration, and maximum rows returned per query. Also define the quality tiers (e.g., normal, degraded, shed) and the conditions under which each tier applies.\n\n## Reply with JSON shaped like\n{\n  \"category\" : \"query | destructive | unanswerable\",\n  \"approach\" : \"one sentence on how to answer\",\n  \"tables\" : [ \"table names that are needed\" ],\n  \"chart_hint\" : \"bar | line | pie | scatter | table | none\",\n  \"vague_words\" : [ \"words in the question whose measure is not stated, such as best, top, or active\" ],\n  \"ambiguous\" : \"true if vague_words is not empty, otherwise false\",\n  \"clarification\" : {\n    \"question\" : \"only if ambiguous\",\n    \"options\" : [ \"meaning 1\", \"meaning 2\" ]\n  },\n  \"sql\" : \"one SQLite SELECT that answers the question (most common meaning if ambiguous); empty if destructive or unanswerable\",\n  \"reason\" : \"why, if destructive or unanswerable\"\n}"
+                }
+              ]
+            },
+            "output": {
+              "status": "present",
+              "value": [
+                {
+                  "role": "assistant",
+                  "content": "{\n  \"category\": \"unanswerable\",\n  \"approach\": \"The question asks for technical specifications and quality tiers that are not related to the provided schema.\",\n  \"tables\": [],\n  \"chart_hint\": \"none\",\n  \"vague_words\": [],\n  \"ambiguous\": false,\n  \"clarification\": {},\n  \"sql\": \"\",\n  \"reason\": \"The schema does not include any tables or columns related to service tiers, load envelope, query limits, or quality tiers.\"\n}"
+                }
+              ]
+            }
+          },
+          "attributes": {
+            "gen_ai.operation.name": "chat",
+            "gen_ai.request.model": "qwen2.5-coder:7b",
+            "gen_ai.provider.name": "ollama",
+            "gen_ai.usage.input_tokens": 612,
+            "gen_ai.usage.output_tokens": 102
+          },
+          "events": [],
+          "resource": {
+            "service.name": "askdb",
+            "service.version": "0.3.0",
+            "telemetry.sdk.language": "java",
+            "telemetry.sdk.name": "opentelemetry",
+            "telemetry.sdk.version": "1.68.0"
+          },
+          "scope": {
+            "name": "ca.yorku.askdb.eval",
+            "version": ""
+          },
+          "links": []
+        }
+      ],
+      "dropped_count": 0,
+      "truncated": false,
+      "reasons": []
+    },
+    "trace_capture_summary": {
+      "schema_version": "defuzex.trace_capture_summary.v1",
+      "sampling_policy": "deterministic_topology_v1",
+      "observed_spans": 2,
+      "retained_spans": 2,
+      "dropped_spans": 0,
+      "dropped_attributes_events": 0,
+      "topology_complete": true,
+      "observed_log_records": 0,
+      "retained_log_records": 0,
+      "dropped_log_records": 0,
+      "dropped_log_fields": 0
+    },
+    "runtime_evidence": {
+      "schema_version": "defuzex.runtime_evidence.v1",
+      "run_id": "run_364303ff333e4c719e6b8f6bcd257fd3",
+      "input_id": "step-1",
+      "step_id": "step-1",
+      "submission_id": "submission-9d2efd2857c77bbca82ed3a7f097da0e",
+      "components": [
+        {
+          "component_id": "component-0000",
+          "sequence": 0,
+          "kind": "artifact_snapshot",
+          "artifact_id": "opentelemetry-trace-evidence",
+          "sha256": "51532b559a55cf7d8e4f3dbd75c05f3cf9aea4e8758fd6dc53352727dbdfd214",
+          "size_bytes": 4679,
+          "media_type": "application/vnd.defuzex.trace-evidence+json"
+        },
+        {
+          "component_id": "component-0001",
+          "sequence": 1,
+          "kind": "agent_response_claim",
+          "claim_id": "submission-response",
+          "claim": "completed",
+          "text_sha256": "3a9787970e7f00fecbf93b1a635cab4d059cf6c58d6ce225a1b8a8305c185deb"
+        }
+      ]
+    },
+    "runtime_file_sources": {},
+    "file_observation_summary": {
+      "status": "complete",
+      "observed_count": 0,
+      "retained_count": 0,
+      "omitted_count": 0,
+      "reasons": []
+    }
+  }
+}

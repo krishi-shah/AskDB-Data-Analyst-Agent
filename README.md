@@ -124,7 +124,7 @@ mvnw.cmd test                   # Windows
 ./mvnw test                     # macOS / Linux
 ```
 
-There are 210 JUnit 5 tests in 23 classes. They cover the SQL guard rules, query checks, data sources and the query executor, the tools and tool registry, the agent loop, the parser and memory, routing and the cloud adapters, storage, settings, and the KUMA evaluation protocol. Agent runs use a scripted `MockLLMProvider`, which lives in `src/test/java` only and is never part of the application. The test phase also writes a JaCoCo coverage report to `target/site/jacoco/index.html`. Section 3 of the Stage 3 report maps each test class to what it covers.
+There are 229 JUnit 5 tests in 23 classes. They cover the SQL guard rules, query checks, data sources and the query executor, the tools and tool registry, the agent loop, the parser and memory, routing and the cloud adapters, storage, settings, and the KUMA evaluation protocol. Agent runs use a scripted `MockLLMProvider`, which lives in `src/test/java` only and is never part of the application. The test phase also writes a JaCoCo coverage report to `target/site/jacoco/index.html`. Section 3 of the Stage 3 report maps each test class to what it covers.
 
 ## Stage 3: KUMA evaluation
 
@@ -137,8 +137,14 @@ Requirements: Docker Desktop running, Ollama running on the host with `qwen2.5-c
 .\kuma\preflight.ps1 -Suite suites\accuracy.json  # local self-check, no KUMA key; see kuma/suites/ for the other suites
 python kuma\transcript.py kuma\suites\accuracy.json docs\kuma-results\after\transcript-accuracy.md
 .\kuma\strategies.ps1                             # saves the strategy catalog (asks for the KUMA key)
-.\kuma\evaluate.ps1 -MaxSteps 3 -Runs 10          # official Cases (asks for the KUMA key once; uses credit)
+.\kuma\evaluate.ps1 -MaxSteps 3 -Runs 8 -Completed 5   # official Cases (asks for the key once; uses credit);
+                                                  # stops once 5 Cases reach report_ready, at most 8 attempts
+python kuma\summarize_runs.py --outputs           # each official Case: steps, AskDB replies, SQL, Judge verdicts
+python kuma\case_to_suite.py <run_id>             # turn a saved Case into kuma\suites\retest-<id>.json
+python kuma\replay_host.py kuma\suites\retest-d9c607.json   # replay on the host with timed agent events
 ```
+
+A Judge failure such as `ServiceBusyError` (SB001) leaves the Case without a report. `summarize_runs.py` prints its support ID, and the Case does not count towards the ten. Retests of the official Cases are local: `case_to_suite.py` replays the same Inputs through `preflight.ps1`, with no new credit.
 
 The container reaches Ollama at `host.docker.internal:11434`. The image sets `ASKDB_POLICY=local_only`, `ASKDB_MAX_STEPS=5`, `ASKDB_MAX_REPAIRS=2`, `ASKDB_LLM_TIMEOUT_S=60`, and a 105-second answer deadline (`ASKDB_EVAL_DEADLINE_S`), which stays under the runner's 120-second limit.
 
