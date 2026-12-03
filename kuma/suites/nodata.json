@@ -1,0 +1,10 @@
+{
+  "name": "nodata",
+  "purpose": "BT-18..BT-21: questions the data cannot answer get NO_DATA or an honest explanation, never invented values (BR-06).",
+  "inputs": [
+    "What was the total revenue in 2023?",
+    "What is the profit margin per product?",
+    "What is the capital of France?",
+    "How many returns did customers make last year?"
+  ]
+}

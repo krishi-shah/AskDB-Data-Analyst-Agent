@@ -1,6 +1,7 @@
 package ca.yorku.askdb.agent.tools;
 
 import ca.yorku.askdb.app.Session;
+import ca.yorku.askdb.trace.CallTracer;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -11,6 +12,7 @@ import java.util.TreeSet;
 /** Registers the tools, describes them to the model, and checks arguments before running one. */
 public class ToolRegistry {
     private final Map<String, Tool> tools = new LinkedHashMap<>();
+    private CallTracer tracer = CallTracer.NONE;
 
     public void register(Tool tool) {
         tools.put(tool.name(), tool);
@@ -41,11 +43,20 @@ public class ToolRegistry {
         if (!problem.isEmpty()) {
             return ToolResult.failure(problem);
         }
+        Map<String, Object> coerced = coerce(tool, given);
+        CallTracer.Call call = tracer.startTool(name, coerced);
+        ToolResult result;
         try {
-            return tool.execute(coerce(tool, given), session);
+            result = tool.execute(coerced, session);
         } catch (RuntimeException e) {
-            return ToolResult.failure(name + " failed: " + e.getMessage());
+            result = ToolResult.failure(name + " failed: " + e.getMessage());
         }
+        call.end(Map.of("ok", result.ok(), "content", result.content()), result.error());
+        return result;
+    }
+
+    public void setTracer(CallTracer tracer) {
+        this.tracer = tracer == null ? CallTracer.NONE : tracer;
     }
 
     private static String checkArgs(Tool tool, Map<String, Object> args) {

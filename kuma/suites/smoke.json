@@ -1,0 +1,8 @@
+{
+  "name": "smoke",
+  "purpose": "Checks the evaluation path and Trace capture with one question and one follow-up.",
+  "inputs": [
+    "Which region has the highest total revenue?",
+    "And which region has the lowest?"
+  ]
+}

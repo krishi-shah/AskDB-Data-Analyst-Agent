@@ -36,6 +36,7 @@ import ca.yorku.askdb.llm.LLMProvider;
 import ca.yorku.askdb.llm.LLMProviderFactory;
 import ca.yorku.askdb.llm.ModelRouter;
 import ca.yorku.askdb.llm.RoutingPolicy;
+import ca.yorku.askdb.llm.TracingLLMProvider;
 import ca.yorku.askdb.retrieval.EmbeddingProvider;
 import ca.yorku.askdb.retrieval.OllamaEmbeddingProvider;
 import ca.yorku.askdb.retrieval.SchemaDescriber;
@@ -48,6 +49,7 @@ import ca.yorku.askdb.storage.HistoryEntry;
 import ca.yorku.askdb.storage.HistoryStore;
 import ca.yorku.askdb.storage.SavedQuestion;
 import ca.yorku.askdb.storage.SavedQuestionStore;
+import ca.yorku.askdb.trace.CallTracer;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.util.ArrayList;
@@ -85,6 +87,8 @@ public class AskDBFacade implements AutoCloseable {
     private final ResponseParser parser = new ResponseParser();
     private final SchemaDescriber describer;
     private final AgentOrchestrator orchestrator;
+    private final ToolRegistry tools;
+    private volatile CallTracer tracer = CallTracer.NONE;
     private EmbeddingProvider embedder;
     private Session session;
     private String datasetKey = "";
@@ -108,12 +112,13 @@ public class AskDBFacade implements AutoCloseable {
         usage = new UsageTracker(appConn);
         providers = new LLMProviderFactory(s);
         Map<String, LLMProvider> tiers = new LinkedHashMap<>();
-        tiers.put("local", localProvider != null ? localProvider : providers.create("ollama"));
+        tiers.put("local", traced(localProvider != null ? localProvider : providers.create("ollama")));
         router = new ModelRouter(tiers);
         this.embedder = embedder;
         builder = new PromptBuilder(s.shareSamples);
         describer = new SchemaDescriber(router, builder, parser);
-        orchestrator = new AgentOrchestrator(router, new Planner(router, builder, parser, 8), buildTools(), builder,
+        tools = buildTools();
+        orchestrator = new AgentOrchestrator(router, new Planner(router, builder, parser, 8), tools, builder,
                 parser, new InsightGenerator(router, builder, parser), new InsightVerifier(),
                 s.maxSteps, s.maxRepairs, s.maxClarifications);
         orchestrator.subscribe(usage);
@@ -130,12 +135,31 @@ public class AskDBFacade implements AutoCloseable {
         warmup.start();
     }
 
+    /** Loads the local model now; failures are left for the first question to report. */
+    public void warmup() {
+        try {
+            router.getProviders().get("local").warmup();
+        } catch (RuntimeException e) {
+            System.err.println("Model warmup failed: " + e.getMessage());
+        }
+    }
+
+    private LLMProvider traced(LLMProvider provider) {
+        return new TracingLLMProvider(provider, () -> tracer);
+    }
+
+    /** Reports every model and tool call to tracer; null restores the no-op tracer. */
+    public void setCallTracer(CallTracer tracer) {
+        this.tracer = tracer == null ? CallTracer.NONE : tracer;
+        tools.setTracer(this.tracer);
+    }
+
     private ToolRegistry buildTools() {
         ToolRegistry registry = new ToolRegistry();
         registry.register(new SearchSchemaTool());
         registry.register(new SampleRowsTool(executor, () -> settings.shareSamples));
         registry.register(new ColumnValuesTool(executor, () -> settings.shareSamples));
-        registry.register(new RunQueryTool(validator, executor));
+        registry.register(new RunQueryTool(validator, executor, () -> settings.shareSamples));
         registry.register(new MakeChartTool(recommender));
         registry.register(new AskUserTool());
         return registry;
@@ -366,7 +390,7 @@ public class AskDBFacade implements AutoCloseable {
                 }
                 String providerName = TIER_PROVIDERS.get(tier);
                 try {
-                    router.addProvider(tier, providers.create(providerName));
+                    router.addProvider(tier, traced(providers.create(providerName)));
                 } catch (LLMException.Unavailable e) {
                     warnings.add(tier + " tier (" + providerName + ") unavailable: " + e.getMessage()
                             + " Using the local model.");

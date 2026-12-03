@@ -41,9 +41,9 @@ public class HistoryStore {
     }
 
     public synchronized List<HistoryEntry> search(String text, int limit) {
-        String like = "%" + text + "%";
-        return query("SELECT * FROM history WHERE question LIKE ? OR sql LIKE ? OR summary LIKE ? "
-                + "ORDER BY id DESC LIMIT ?", like, like, like, limit);
+        String like = "%" + text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        return query("SELECT * FROM history WHERE question LIKE ? ESCAPE '\\' OR sql LIKE ? ESCAPE '\\' "
+                + "OR summary LIKE ? ESCAPE '\\' ORDER BY id DESC LIMIT ?", like, like, like, limit);
     }
 
     public synchronized HistoryEntry get(long id) {

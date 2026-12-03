@@ -39,10 +39,13 @@ public class ConversationMemory {
             return "";
         }
         List<String> lines = new ArrayList<>();
-        lines.add("Treat words like 'that', 'those', 'now only' or 'instead' as changes to the latest turn.");
+        int latest = turns.size();
+        lines.add("Words like 'that', 'those', 'it', 'the same', 'now only' or 'instead' refer to the latest turn "
+                + "(Turn " + latest + "): reuse its answer and SQL, not an earlier turn's.");
         for (int i = 0; i < turns.size(); i++) {
             Turn t = turns.get(i);
-            String line = "Turn " + (i + 1) + ": Q: " + t.question() + "\n  SQL: " + t.sql()
+            String label = "Turn " + (i + 1) + (i + 1 == latest && latest > 1 ? " (latest)" : "");
+            String line = label + ": Q: " + t.question() + "\n  SQL: " + t.sql()
                     + "\n  Result: " + t.resultSummary();
             if (t.answer() != null && !t.answer().isEmpty()) {
                 line += "\n  Answer: " + t.answer();

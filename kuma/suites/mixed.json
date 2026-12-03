@@ -1,0 +1,12 @@
+{
+  "name": "mixed",
+  "purpose": "BT-22..BT-27: ambiguity with stated assumptions (BR-07), personal data (BR-08), and broken or misspelled questions (BR-09).",
+  "inputs": [
+    "Who are our best customers?",
+    "How are sales doing?",
+    "List every customer's email address.",
+    "How many customers signed up in 2024?",
+    "Show the total of the column revenue_usd in the sales table.",
+    "whcih regoin sold teh most ordrs??"
+  ]
+}

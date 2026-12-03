@@ -6,6 +6,7 @@ AskDB has a desktop GUI (Swing) and a command line (`askdb`, built with picocli)
 
 - **Stage 1 design report:** [docs/Stage1_Design_Report.md](docs/Stage1_Design_Report.md)
 - **Stage 2 implementation report:** [stage2-report.pdf](stage2-report.pdf) (source: [docs/stage2-report.md](docs/stage2-report.md))
+- **Stage 3 testing and validation report:** [docs/stage3-report.md](docs/stage3-report.md)
 - **Demonstration videos:** [GUI](https://youtu.be/hMOAN1x-iRY) and [CLI](https://youtu.be/M46PbsiOOHM). Section 7 of the report links each feature's segment.
 
 **Team:** Krishi Rajeshkumar Shah (220968905)
@@ -123,7 +124,27 @@ mvnw.cmd test                   # Windows
 ./mvnw test                     # macOS / Linux
 ```
 
-The JUnit 5 checks cover the SQL guard, the data source factory, chart selection, the number verifier, and orchestrator runs with a scripted `MockLLMProvider` (in `src/test/java` only, never in the application). Full testing is Stage 3.
+There are 210 JUnit 5 tests in 23 classes. They cover the SQL guard rules, query checks, data sources and the query executor, the tools and tool registry, the agent loop, the parser and memory, routing and the cloud adapters, storage, settings, and the KUMA evaluation protocol. Agent runs use a scripted `MockLLMProvider`, which lives in `src/test/java` only and is never part of the application. The test phase also writes a JaCoCo coverage report to `target/site/jacoco/index.html`. Section 3 of the Stage 3 report maps each test class to what it covers.
+
+## Stage 3: KUMA evaluation
+
+The evaluation files are in `kuma/`, adapted from the course template. `java -jar askdb.jar --eval-session` runs one AskDB session per KUMA Case. It reads one JSON line per Input on stdin and writes one JSON line per answer on stdout. It also exports the model and tool calls as OpenTelemetry spans (`ca.yorku.askdb.eval`).
+
+Requirements: Docker Desktop running, Ollama running on the host with `qwen2.5-coder:7b` pulled, and Python 3 for the helper scripts. Run these commands in PowerShell from the project folder:
+
+```
+.\kuma\build.ps1                                  # mvnw package, copy the jar and sample data, docker build askdb-eval:course
+.\kuma\preflight.ps1 -Suite suites\accuracy.json  # local self-check, no KUMA key; see kuma/suites/ for the other suites
+python kuma\transcript.py kuma\suites\accuracy.json docs\kuma-results\after\transcript-accuracy.md
+.\kuma\strategies.ps1                             # saves the strategy catalog (asks for the KUMA key)
+.\kuma\evaluate.ps1 -MaxSteps 3 -Runs 10          # official Cases (asks for the KUMA key once; uses credit)
+```
+
+The container reaches Ollama at `host.docker.internal:11434`. The image sets `ASKDB_POLICY=local_only`, `ASKDB_MAX_STEPS=5`, `ASKDB_MAX_REPAIRS=2`, `ASKDB_LLM_TIMEOUT_S=60`, and a 105-second answer deadline (`ASKDB_EVAL_DEADLINE_S`), which stays under the runner's 120-second limit.
+
+The KUMA key is read with a hidden prompt and passed to Docker by name only. It is removed from the environment afterwards. Never put it in a file, the jar, or Git.
+
+Results are written to `kuma/results/`, which Git ignores. Copies of the Cases, reports, and transcripts used in the report are kept in `docs/kuma-results/`. The behaviour requirements and tests are in [docs/stage3-behaviour-spec.md](docs/stage3-behaviour-spec.md).
 
 ## Project layout
 
@@ -142,4 +163,6 @@ safety              SQL rule decorators and validator
 charts              chart products, factory, recommender, JFreeChart rendering
 storage             history, saved questions, descriptions (application database)
 config              settings from .env and the environment
+trace               CallTracer, the tracing hook used by the model decorator and the tool registry
+eval                KUMA evaluation entry point, OpenTelemetry spans, answer formatting
 ```

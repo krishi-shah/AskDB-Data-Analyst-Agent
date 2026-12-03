@@ -6,15 +6,22 @@ import ca.yorku.askdb.data.QueryExecutor;
 import ca.yorku.askdb.data.QueryResult;
 import ca.yorku.askdb.safety.SqlValidator;
 import ca.yorku.askdb.safety.ValidationResult;
+import java.util.List;
 import java.util.Map;
+import java.util.function.BooleanSupplier;
 
 public class RunQueryTool implements Tool {
+    /** Starts the error of a query withheld for privacy; the agent refuses instead of repairing it. */
+    public static final String PRIVACY_REFUSAL = "Not shown: this would reveal personal contact data in bulk.";
+
     private final SqlValidator validator;
     private final QueryExecutor executor;
+    private final BooleanSupplier shareValues;
 
-    public RunQueryTool(SqlValidator validator, QueryExecutor executor) {
+    public RunQueryTool(SqlValidator validator, QueryExecutor executor, BooleanSupplier shareValues) {
         this.validator = validator;
         this.executor = executor;
+        this.shareValues = shareValues;
     }
 
     @Override
@@ -39,18 +46,46 @@ public class RunQueryTool implements Tool {
         if (!check.ok()) {
             return ToolResult.failure("Query rejected by the safety guard (" + check.rule() + "): " + check.reason());
         }
+        String notes = "";
+        if (session.getSchema() != null) {
+            String problem = QueryChecks.fanOut(sql, session.getSchema());
+            if (!problem.isEmpty()) {
+                return ToolResult.failure("Query not run: " + problem);
+            }
+            QueryChecks.CaseFix fix = QueryChecks.fixFilterCase(sql, session.getSchema(), session.getDataSource(),
+                    executor, shareValues.getAsBoolean());
+            if (!fix.problem().isEmpty()) {
+                return ToolResult.failure("Query not run: " + fix.problem());
+            }
+            if (!fix.notes().isEmpty()) {
+                sql = fix.sql();
+                check = validator.validate(sql);
+                notes = String.join(" ", fix.notes()) + "\n";
+            }
+        }
         QueryResult raw;
         try {
             raw = executor.run(check.sql(), session.getDataSource());
         } catch (DatasetException.QueryFailed e) {
             return ToolResult.failure("SQLite error: " + e.getMessage());
         }
-        QueryResult result = new QueryResult(raw.getColumns(), raw.getRows(), raw.isTruncated(), raw.getElapsedMs(),
-                sql.replaceAll(";+\\s*$", "").strip());
-        session.setLastResult(result);
-        if (result.isEmpty()) {
-            return ToolResult.success("The query ran but returned 0 rows.", result);
+        String personal = QueryChecks.personalData(raw);
+        if (!personal.isEmpty()) {
+            return ToolResult.failure(PRIVACY_REFUSAL + " The result lists " + personal + " for "
+                    + raw.rowCount() + (raw.isTruncated() ? "+" : "") + " records; AskDB only shows contact details "
+                    + "for one specific record, or counts them.");
         }
-        return ToolResult.success(result.previewText(10), result);
+        String missing = session.getSchema() == null ? "" : QueryChecks.missingCategory(sql, session.getSchema(),
+                session.getDataSource(), executor, shareValues.getAsBoolean());
+        QueryResult result = new QueryResult(raw.getColumns(), missing.isEmpty() ? raw.getRows() : List.of(),
+                raw.isTruncated(), raw.getElapsedMs(), sql.replaceAll(";+\\s*$", "").strip());
+        session.setLastResult(result);
+        if (!missing.isEmpty()) {
+            return ToolResult.success(notes + "The query matched 0 rows: " + missing, result);
+        }
+        if (result.isEmpty()) {
+            return ToolResult.success(notes + "The query ran but returned 0 rows.", result);
+        }
+        return ToolResult.success(notes + result.previewText(10), result);
     }
 }

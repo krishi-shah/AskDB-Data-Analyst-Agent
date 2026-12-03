@@ -17,6 +17,7 @@ import ca.yorku.askdb.data.DatasetException;
 import ca.yorku.askdb.data.QueryResult;
 import ca.yorku.askdb.data.SchemaInfo;
 import ca.yorku.askdb.data.TableInfo;
+import ca.yorku.askdb.eval.EvalSessionMain;
 import ca.yorku.askdb.llm.LLMException;
 import ca.yorku.askdb.presentation.gui.MainWindow;
 import ca.yorku.askdb.storage.HistoryEntry;
@@ -494,6 +495,10 @@ public class CliApp implements Runnable {
     }
 
     public static void main(String[] args) {
+        if (args.length > 0 && args[0].equals(EvalSessionMain.FLAG)) {
+            EvalSessionMain.main(args);
+            return;
+        }
         int code = execute(new CliApp(), args);
         if (args.length == 0 || !args[0].equals("gui")) {
             System.exit(code);

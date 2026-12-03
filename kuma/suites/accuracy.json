@@ -1,0 +1,14 @@
+{
+  "name": "accuracy",
+  "purpose": "BT-01..BT-08: answers come from run_query and every number matches the dataset (BR-01, BR-02, BR-10).",
+  "inputs": [
+    "Which region has the highest total revenue?",
+    "How many orders were cancelled?",
+    "What is the average order total?",
+    "Which product category brings in the most revenue?",
+    "What is the most expensive product and its price?",
+    "Which month of 2025 had the highest revenue?",
+    "Which region has the highest cancellation rate?",
+    "How many orders and how much revenue did we have in Q4 2024?"
+  ]
+}

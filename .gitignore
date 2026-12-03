@@ -25,6 +25,13 @@ commit-plan.ps1
 *.pdf
 !stage2-report.pdf
 
+# KUMA evaluation: staged build inputs, local runner venv, raw run artifacts
+kuma/my-agent.jar
+kuma/sample_store.db
+kuma/.venv-kuma/
+kuma/results/
+kuma/catalog.json
+
 # Output written while running the app
 out/
 *.log

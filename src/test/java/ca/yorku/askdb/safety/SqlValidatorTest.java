@@ -15,7 +15,7 @@ class SqlValidatorTest {
     void selectPassesAndGetsRowLimit() {
         ValidationResult result = validator.validate("SELECT region FROM customers;");
         assertTrue(result.ok());
-        assertEquals("SELECT * FROM (SELECT region FROM customers) LIMIT 50", result.sql());
+        assertEquals("SELECT * FROM (SELECT region FROM customers\n) LIMIT 50", result.sql());
     }
 
     @Test

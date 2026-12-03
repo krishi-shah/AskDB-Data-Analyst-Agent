@@ -15,6 +15,7 @@ public class RowLimitRule extends SqlRuleDecorator {
 
     @Override
     protected ValidationResult apply(String sql) {
-        return ValidationResult.passed("SELECT * FROM (" + sql + ") LIMIT " + maxRows);
+        // The newline ends a trailing "--" comment, which would otherwise swallow the closing parenthesis.
+        return ValidationResult.passed("SELECT * FROM (" + sql + "\n) LIMIT " + maxRows);
     }
 }

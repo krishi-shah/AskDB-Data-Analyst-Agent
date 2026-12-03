@@ -1,5 +1,6 @@
 package ca.yorku.askdb.agent;
 
+import ca.yorku.askdb.agent.tools.RunQueryTool;
 import ca.yorku.askdb.agent.tools.ToolRegistry;
 import ca.yorku.askdb.agent.tools.ToolResult;
 import ca.yorku.askdb.app.Session;
@@ -287,7 +288,11 @@ public class AgentOrchestrator {
             return ask(state, session, (ClarificationRequest) result.data());
         }
         if (action.tool().equals("run_query")) {
-            return afterQuery(state, action, result);
+            AgentAnswer answer = afterQuery(state, action, result);
+            if (answer == null && state.successfulQuery != null && hasNoValues(state.successfulQuery)) {
+                return finalize(session, state, AgentAction.fin("", ""));
+            }
+            return answer;
         }
         return null;
     }
@@ -296,7 +301,7 @@ public class AgentOrchestrator {
         state.lastSql = String.valueOf(action.args().getOrDefault("sql", ""));
         if (result.ok()) {
             QueryResult data = (QueryResult) result.data();
-            if (!data.isEmpty() || state.emptyResults >= 1) {
+            if (!hasNoValues(data) || state.emptyResults >= 1) {
                 state.successfulQuery = data;
                 state.successfulSql = data.getSql();
                 state.lastError = "";
@@ -304,10 +309,20 @@ public class AgentOrchestrator {
             }
             state.emptyResults++;
             state.emptyQuery = data;
-            return handleFailure(state, "The query returned 0 rows. If the question expects rows, check the filter "
-                    + "values with column_values and fix the query; otherwise answer that there are none.", false);
+            String found = data.isEmpty() ? "0 rows" : "only NULL, so no rows matched";
+            return handleFailure(state, "The query returned " + found + ". If the question expects rows, check the "
+                    + "filter values with column_values and fix the query; otherwise answer that there are none.", false);
+        }
+        if (result.error().startsWith(RunQueryTool.PRIVACY_REFUSAL)) {
+            return refuse(result.error(), state);
         }
         return handleFailure(state, result.error(), true);
+    }
+
+    /** No rows, or one row of NULLs, which is what SUM or AVG over zero matching rows returns. */
+    static boolean hasNoValues(QueryResult result) {
+        return result.isEmpty()
+                || result.rowCount() == 1 && result.getRows().get(0).stream().allMatch(java.util.Objects::isNull);
     }
 
     /** A query that ran but found no rows is a valid answer once the model concludes there are none. */
@@ -356,7 +371,7 @@ public class AgentOrchestrator {
     public AgentAnswer finalize(Session session, AgentState state, AgentAction action) {
         QueryResult result = state.successfulQuery;
         session.setLastResult(result);
-        if (result.isEmpty()) {
+        if (hasNoValues(result)) {
             publish("final", "The query returned no rows.", "status", AnswerStatus.NO_DATA.name());
             AgentAnswer answer = new AgentAnswer(AnswerStatus.NO_DATA).question(state.question)
                     .sql(state.successfulSql).result(result).message("No rows match this question.")

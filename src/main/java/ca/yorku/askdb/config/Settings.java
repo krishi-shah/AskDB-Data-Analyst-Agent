@@ -65,6 +65,9 @@ public class Settings {
         s.groqApiKey = cleanKey(get(fileValues, "GROQ_API_KEY", null));
         s.groqModel = get(fileValues, "GROQ_MODEL", s.groqModel);
         s.policy = get(fileValues, "ASKDB_POLICY", s.policy);
+        s.maxSteps = positiveInt(get(fileValues, "ASKDB_MAX_STEPS", null), s.maxSteps);
+        s.maxRepairs = positiveInt(get(fileValues, "ASKDB_MAX_REPAIRS", null), s.maxRepairs);
+        s.llmTimeoutS = positiveInt(get(fileValues, "ASKDB_LLM_TIMEOUT_S", null), (int) s.llmTimeoutS);
         String home = get(fileValues, "ASKDB_HOME", null);
         if (home != null) {
             s.home = Path.of(home.replaceFirst("^~", System.getProperty("user.home")));
@@ -82,6 +85,19 @@ public class Settings {
             return file;
         }
         return fallback;
+    }
+
+    /** Unset, non-numeric or non-positive values keep the default. */
+    static int positiveInt(String value, int fallback) {
+        if (value == null) {
+            return fallback;
+        }
+        try {
+            int n = Integer.parseInt(value.strip());
+            return n > 0 ? n : fallback;
+        } catch (NumberFormatException e) {
+            return fallback;
+        }
     }
 
     private static String cleanKey(String value) {

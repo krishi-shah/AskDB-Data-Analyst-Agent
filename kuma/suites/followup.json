@@ -1,0 +1,10 @@
+{
+  "name": "followup",
+  "purpose": "BT-09..BT-11: follow-up questions are resolved from earlier turns of the same session (BR-03).",
+  "inputs": [
+    "Which region has the highest total revenue?",
+    "And which has the lowest?",
+    "How many customers are in that region?",
+    "Now show the same revenue figure only for delivered orders."
+  ]
+}
