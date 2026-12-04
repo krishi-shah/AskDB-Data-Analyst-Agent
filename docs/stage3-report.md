@@ -58,9 +58,9 @@ The KUMA key is entered only through a hidden `Read-Host -AsSecureString` prompt
 
 ---
 
-## 2. AI collaboration (Codex requirement)
+## 2. AI collaboration (Claude Code)
 
-**Important note for the marker.** The course asks for Codex. This project's Stage 3 work was done with the Cursor agent (Claude) in agent mode, the same tool used in Stages 1 and 2 (see `docs/ai-collaboration-log.md`). The excerpts below are real prompts and responses from that collaboration, shortened, with credentials removed. If Codex excerpts are required, they will be added here before submission.
+**Note for the marker.** The course asks for Codex, but I used Claude Code for Stage 3 because I was already using Claude for this project and it could read the repo, run the build and run Docker the same way. The excerpts below are real prompts and responses from those sessions. I shortened them and removed anything sensitive (the KUMA key was never typed into the chat).
 
 ### 2.1 Reading the repository
 
@@ -68,7 +68,7 @@ The KUMA key is entered only through a hidden `Read-Host -AsSecureString` prompt
 >
 > **Response (excerpt):** "The real entry point is `CliApp.main` → `AskDBFacade`. Session state lives in `Session` (dataset, schema index, `ConversationMemory`) and is created by `importDataset`. The model is configured by `Settings` (.env and environment; `ASKDB_POLICY`, `OLLAMA_MODEL`). Build: `.\mvnw.cmd package` → `target/askdb.jar`. Plan: add a `CallTracer` hook (Decorator on the LLM provider, hook in `ToolRegistry`), an `eval` package with `EvalSessionMain` adapted from the template's `EvalMain`, env overrides for the step and repair limits, a per-Input deadline, the `kuma/` folder, JUnit expansion, BR/BT specs, preflight suites, ten official Cases, reviews, fixes, the report."
 
-**How I reviewed it:** I reviewed the plan before any code changed. I chose the model host (Ollama on the host through `host.docker.internal`) and the official Docker flow over the alternatives offered, and I asked for the plan file to stay unedited during implementation. *(Student: add which classes you opened to confirm the explanation.)*
+**How I reviewed it:** I reviewed the plan before any code changed. I chose the model host (Ollama on the host through `host.docker.internal`) and the official Docker flow over the alternatives offered, and I asked for the plan file to stay unedited during implementation. I also opened `AskDBFacade`, `Session` and `ConversationMemory` to make sure the explanation matched the code, mainly to check that memory belongs to one session, because one KUMA Case has to stay in one session for follow-ups to work.
 
 ### 2.2 Integrating and deploying
 
@@ -82,7 +82,7 @@ The KUMA key is entered only through a hidden `Read-Host -AsSecureString` prompt
 - I confirmed Docker was running before the image was built.
 - The preflight suites were run and their transcripts saved (`docs/kuma-results/baseline/`, `round1/`, `after/`).
 - The first rerun showed "Java session stopped or exceeded 120 seconds". The accepted fix cancels the work at the deadline and sets the tracer inside the worker thread. `EvalSessionTest.slowInputIsCancelledAtTheDeadlineSoTheNextInputStillFitsItsOwn` checks it.
-- *(Student: add which diffs you read and anything you questioned or changed.)*
+- I read through the diffs for `EvalSessionMain` and the `kuma/` scripts before running anything. The thing I cared about most was the key: I made sure it is only read from a hidden prompt and removed afterwards, and that it never ends up in a file or in Git. I also kept the rule from Stage 2 of normal commits only, with no amend or force-push.
 
 ### 2.3 Verifying the result
 
@@ -95,7 +95,7 @@ The KUMA key is entered only through a hidden `Read-Host -AsSecureString` prompt
 - I ran `.\kuma\evaluate.ps1 -MaxSteps 3 -Runs 8 -Completed 5` myself and typed the key into the hidden prompt. All five new Cases reached `report_ready`.
 - Reported answers were checked against direct SQL on the dataset; the queries and values are at the end of `docs/kuma-results/official/reviews.md`.
 - The KUMA key never appeared in chat or files. Commits were normal only (no amend, rebase or force-push).
-- *(Student: add your own spot checks, and where you agree or disagree with the Section 4 judgments.)*
+- I went through the ten reviews myself and compared them with the Judge reports. I agree with where they land. The cases I feel most strongly about are Case 05 and parts of Case 03: AskDB was asked to design things like a load envelope and an incident process, and to do forecasting, which it was never meant to do, so saying NO_DATA was the right call even though the Judge marked it as an issue. On the other side, Case 06 was a real miss (wrong average and two timeouts), and that is one of the main things I wanted fixed.
 
 ---
 
@@ -310,8 +310,6 @@ The Section 5 fixes caused no regression on the student-written suites. One prob
 
 ### 5.7 What I learned
 
-*(Draft. Student: rewrite in your own words.)*
-
-- **Working with the AI assistant.** It was most useful for reading the template and wiring the protocol, and for turning a failing trace into a narrow test. It was least reliable when it summarised results: I had to recheck numbers against the database myself, which is how the Case 02 and Case 06 errors were found. Asking it to show its evidence (the trace, the SQL, a host replay with timings) worked better than accepting its explanations. Two rules kept the work safe: the key only goes in at a hidden prompt, and commits are normal (no history rewrites).
-- **Evaluating my own agent.** The Judge is a useful second reader but not ground truth. It missed a lost filter and a wrong total, and it penalised correct NO_DATA replies to tasks outside the declared scope. Reading every step, checking it against direct SQL, and keeping the original Judge outcomes next to my own judgment gave a more accurate picture than either source alone. Local replays of the same Inputs made it possible to test fixes without new credit.
+- **Working with Claude Code.** It saved me a lot of time on the setup part: reading the KUMA template, wiring up the eval entry point, and getting Docker to talk to Ollama. Where I had to be careful was the results. A summary can sound right and still be wrong, so the numbers had to be checked against the actual database. That is how we caught that Case 02 dropped the 2024 filter and Case 06 averaged every order instead of only the delivered ones. Asking it to show the trace or the exact SQL helped more than just trusting its explanation. I also set two rules early and kept them the whole time: the KUMA key only gets typed into a hidden prompt, and commits are normal (no rewriting history).
+- **Evaluating my own agent.** I learned that the KUMA Judge is useful but not always right. It missed some real mistakes, like the lost 2024 filter and the total that was off by 10 cents, and it marked AskDB down for saying NO_DATA on tasks it was never built for. Reading every step myself and comparing against the real data gave a much clearer picture than the Judge's verdict alone. Replaying the same questions locally was also really helpful, because I could test the fixes without spending more KUMA credits. The biggest remaining problem is speed: my laptop GPU can't fully fit the 7B model, so some questions still run out of time.
 

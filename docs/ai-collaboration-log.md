@@ -9,6 +9,7 @@ The "Human contribution" column records what the student did, including how the 
 | Tool or platform | Model | Used for |
 |---|---|---|
 | Cursor (agent mode) | Claude Opus, then Cursor Grok / Composer | Planning, source code (first in Python, then the Java rewrite), tests, README, diagrams, report |
+| Claude Code (Stage 3) | Claude | KUMA integration, JUnit tests, official Case reviews, fixes and retest, Stage 3 report |
 | Ollama (inside AskDB at run time) | `qwen2.5-coder:7b` (default); `qwen2.5-coder:3b` was tried with the Python version | Planning, tool steps, repair, descriptions, summaries |
 
 ## Entries
@@ -47,7 +48,7 @@ Period 2 continues in rows 10–15. Period 3 (November 3 to 9) starts at row 16.
 
 ## Stage 3 entries
 
-Stage 3 used the same Cursor agent. The course asks for Codex; Section 2 of `stage3-report` explains this. Rows 23–30 cover the KUMA integration, the tests, the official Cases and the fixes.
+For Stage 3 I used Claude Code. The course asks for Codex; Section 2 of `stage3-report` explains why I used Claude Code instead. Rows 23–30 cover the KUMA integration, the tests, the official Cases and the fixes.
 
 | # | Date | Task | Input | AI contribution | Human contribution | Outcome |
 |---|---|---|---|---|---|---|
@@ -57,5 +58,5 @@ Stage 3 used the same Cursor agent. The course asks for Codex; Section 2 of `sta
 | 26 | 2026-12-02 | Deterministic tests | Stage 2's 50 tests | Added 162 JUnit tests and JaCoCo; found and fixed the LIKE wildcard, JOIN alias and subquery defects | Chose to commit as a normal new commit | Commit `5a5bcb4`, 210 tests |
 | 27 | 2026-12-02 | First official Cases | `.\kuma\evaluate.ps1 -MaxSteps 3 -Runs 10` | Read the results: 5 reports, and 5 Judge failures with `ServiceBusyError` SB001; showed that `kuma requests resume` cannot recover a terminal failure | Ran the script and typed the key into the hidden prompt; the key never appeared in chat or files | 5 completed Cases; 5 support IDs kept |
 | 28 | 2026-12-03 | Remaining Cases | `evaluate.ps1` with a new `-Completed` stop condition | Added `-Completed` and a pause between Cases, so a busy Judge cannot use extra credit | Ran `-Runs 8 -Completed 5`; all 5 reached `report_ready` on the first 5 attempts | Ten completed Cases |
-| 29 | 2026-12-03 | Case reviews | The ten Cases, reports and step submissions | Extracted each step's reply and SQL (`summarize_runs.py`), checked the numbers with direct SQL, and drafted reviews 01–10 with agree and disagree notes | *(Student: record your own review of the ten judgments.)* | `docs/kuma-results/official/reviews.md` |
-| 30 | 2026-12-03 | Fixes and retest | Defects from the reviews | Five fixes with 19 new tests: quoted material treated as data, read-only refusal wording, the named-filter check, the exact-cent verifier, no extra call after a repair (plus a zero-count rule found in the retest); local replays of the ten Cases and the five suites | *(Student: record what you checked.)* | Official Inputs 14/30 → 19/30 in the local retest; suites 23/28 → 24/28; 229 tests pass |
+| 29 | 2026-12-03 | Case reviews | The ten Cases, reports and step submissions | Extracted each step's reply and SQL (`summarize_runs.py`), checked the numbers with direct SQL, and drafted reviews 01–10 with agree and disagree notes | Read all ten reviews next to the Judge reports and agreed with them. Pushed back on the Judge for Cases 03 and 05, since those tasks are outside what AskDB is built for, and marked Case 06 as the most important real failure to fix | `docs/kuma-results/official/reviews.md` |
+| 30 | 2026-12-03 | Fixes and retest | Defects from the reviews | Five fixes with 19 new tests: quoted material treated as data, read-only refusal wording, the named-filter check, the exact-cent verifier, no extra call after a repair (plus a zero-count rule found in the retest); local replays of the ten Cases and the five suites | Ran `.\mvnw.cmd test` myself and checked that all tests pass, looked over the before and after table, and made sure the retest was clearly labelled as local only, because no new official Cases were run after the fixes | Official Inputs 14/30 → 19/30 in the local retest; suites 23/28 → 24/28; 229 tests pass |
