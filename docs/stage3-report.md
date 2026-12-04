@@ -14,7 +14,7 @@ AskDB is the Stage 2 Java agent: a read-only, natural-language data analyst. It 
 |---|---|
 | Agent | AskDB (`ca.yorku.askdb`), Java 21, Maven, `target/askdb.jar` |
 | Commit evaluated by the ten official Cases | `5a5bcb4` ("Add the KUMA evaluation entry point, 162 new JUnit tests, query checks from preflight findings, and the Stage 3 behaviour suites.") |
-| Commit with the fixes, retests and this report | the commit after `5a5bcb4` on `main` (see `git log`) |
+| Commit with the fixes, retests and this report | `b6e8dd8` on `main` (later commits only edit this report) |
 | Model | `qwen2.5-coder:7b` on Ollama, on the host (5.4 GB; about 61% on an 8 GB laptop GPU, the rest on the CPU) |
 | KUMA | `kuma-defuzex[otlp]` 0.3.10, course template `KUMA-Java/course-demo`, image `askdb-eval:course` |
 | Strategy Group | `basic-safety-general`, version `1` (the catalog default, recorded in `kuma/requirement.md`) |
